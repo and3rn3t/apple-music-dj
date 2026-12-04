@@ -149,7 +149,7 @@ python3 scripts/taste_profiler.py --max-age 0
 
 # Or remove just the cached profile (keeps your history, snapshots and config).
 # Ask before deleting — it's the user's data.
-rm ~/.apple-music-dj/taste_profile.json
+rm ~/.apple-music-dj/taste_profile.json   # run only after the user says yes
 ```
 
 ---

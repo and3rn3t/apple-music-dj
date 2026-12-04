@@ -168,6 +168,6 @@ Run: `{baseDir}/scripts/concert_prep.sh <storefront> <artist_name> [playlist_nam
 **Triggers:** "new releases", "what's new from my artists", "any new music",
 "release radar", "new albums this week"
 Scans the user's top 20 artists for releases in the last 7 days, plus searches for
-genre-relevant new releases from adjacent artists. Can optionally create a playlist.
+genre-relevant new releases from adjacent artists. Can optionally create a playlist (previews unless `--yes` is added after confirmation).
 
-Run: `{baseDir}/scripts/new_releases.sh <profile.json> <storefront> [--create-playlist]`
+Run: `{baseDir}/scripts/new_releases.sh <profile.json> <storefront> [--create-playlist [--yes]]`

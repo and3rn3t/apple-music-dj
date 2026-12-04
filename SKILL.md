@@ -6,13 +6,13 @@ description: >
   decade throwbacks and two-person blends, and shows how your taste changes over time. Changes to
   your account are opt-in and confirmed first; a built-in demo needs no tokens. Also: mood, workout
   and deep cuts playlists, trending picks, taste card, compatibility, year in review, catalog gaps,
-  album deep dive, rabbit hole, concert prep, new release radar, Spotify import, weekly cron
-  curation. Use when the user mentions Apple Music, playlists, music recommendations, listening
-  stats, "what should I listen to", "surprise me", "DJ", "mix", "playlist for", "songs like",
-  "similar to", "more like", "taste DNA", "how compatible", "what have I missed", "daily song",
-  "blend", "throwback", "taste drift", "import my playlist", "I didn't like track", "add the
-  missing albums", "try the demo", "my taste code", or OpenClaw with music.
-version: 3.5.1
+  album deep dive, rabbit hole, concert prep, new release radar, playlist health checks (finds
+  duplicates; removes them only after you say yes), weekly cron curation. Use only for music
+  requests: Apple Music, playlists, music recommendations, listening stats, "what should I listen
+  to", "songs like <artist>", "more music like <artist>", "taste DNA", "what have I missed in
+  music", "daily song", "throwback playlist", "taste drift", "import my playlist", "I didn't like
+  track", "add the missing albums", "my taste code", DJ, or OpenClaw with music.
+version: 3.5.2
 author: Andernet (Matthew Anderson) <and3rn3t@icloud.com>
 homepage: https://github.com/and3rn3t/apple-music-dj
 license: MIT-0
@@ -31,6 +31,7 @@ tags:
   - demo
 category: music
 icon: assets/icon.svg
+allowed-tools: Bash(scripts/*.sh:*), Bash(python3 scripts/*.py:*), Read, Write
 metadata:
   openclaw:
     emoji: 🎧
@@ -350,8 +351,8 @@ Run: `{baseDir}/scripts/concert_prep.sh <storefront> <artist_name> [playlist_nam
 ### Personalized New Release Radar
 **Triggers:** "new releases", "what's new from my artists", "any new music",
 "release radar", "new albums this week"
-Run: `{baseDir}/scripts/new_releases.sh <profile.json> <storefront> [--create-playlist]`
-Last 7 days from their top 20 artists, plus genre-relevant releases. `--create-playlist` writes — confirm first.
+Run: `{baseDir}/scripts/new_releases.sh <profile.json> <storefront> [--create-playlist [--yes]]`
+Last 7 days from their top 20 artists, plus genre-relevant releases. `--create-playlist` only previews; add `--yes` after the user confirms to create it.
 
 ## Quick Commands
 

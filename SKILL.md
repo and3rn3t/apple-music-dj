@@ -12,7 +12,7 @@ description: >
   to", "songs like <artist>", "more music like <artist>", "taste DNA", "what have I missed in
   music", "daily song", "throwback playlist", "taste drift", "import my playlist", "I didn't like
   track", "add the missing albums", "my taste code", DJ, or OpenClaw with music.
-version: 3.5.2
+version: 3.5.3
 author: Andernet (Matthew Anderson) <and3rn3t@icloud.com>
 homepage: https://github.com/and3rn3t/apple-music-dj
 license: MIT-0
@@ -269,7 +269,7 @@ Run: `python3 {baseDir}/scripts/taste_card.py <profile.json> [--format svg|text]
 Archetype, top genres and artists, era mix and stats. Show the text version in chat; offer the SVG for sharing.
 
 ### Compatibility Score
-**Triggers:** "how compatible am I with [artist]", "compatibility", "do I match [artist]",
+**Triggers:** "how compatible am I with [artist]", "music taste compatibility", "do I match [artist]",
 "compare my taste with", "would I like [artist]"
 Run: `python3 {baseDir}/scripts/compatibility.py artist <profile.json> <storefront> <artist_name>`
 or `python3 {baseDir}/scripts/compatibility.py profile <profile1.json> <profile2.json or amdj1:code>`
@@ -277,7 +277,7 @@ Present the percentage, the verdict, matching genres, and whether the artist is 
 
 ### Listening Insights
 **Triggers:** "listening timeline", "how has my taste changed", "listening streaks",
-"milestones", "year in review", "my [year] in music", "wrapped", "listening stats"
+"listening milestones", "year in review", "my [year] in music", "wrapped", "listening stats"
 Run: `python3 {baseDir}/scripts/listening_insights.py timeline|streaks <profile.json>` or
 `python3 {baseDir}/scripts/listening_insights.py year-review <profile.json> [--year 2025]`
 Timeline reads as a narrative across Replay years. Year in review card:
@@ -287,7 +287,7 @@ offer the output's `caption` alongside. Without Replay for that year, hours show
 artist and genre are today's (labelled "(now)"), and the caption describes current taste instead.
 
 ### Catalog Gap Analysis
-**Triggers:** "what have I missed", "what am I missing from [artist]", "catalog gaps",
+**Triggers:** "what albums have I missed", "what am I missing from [artist]", "catalog gaps",
 "albums I haven't heard", "discography check"
 Run: `python3 {baseDir}/scripts/catalog_explorer.py gap-analysis <profile.json> <storefront>`
 Albums by their favourite artists with nothing in the library, newest first. `--add-missing 5` only
@@ -295,7 +295,7 @@ previews; **adding writes to the user's library — show the preview and get a y
 with `--yes`.**
 
 ### Taste Drift
-**Triggers:** "taste drift", "how has my taste changed lately", "what's changed since [date]",
+**Triggers:** "taste drift", "how has my taste changed lately", "what's changed in my music taste since [date]",
 "am I listening to different stuff", "what's new in my taste"
 Run: `python3 {baseDir}/scripts/taste_drift.py [--since 90d | --from 2026-01-01] [--profile <profile.json>] --format text`
 Compares dated snapshots in `~/.apple-music-dj/snapshots/` (saved by each profile build). Needs two
@@ -334,8 +334,8 @@ Present each step (artist, zone, genres, sample tracks); offer to go deeper or m
 Run: `python3 {baseDir}/scripts/daily_pick.py daily <profile.json> <storefront>` (same pick all day)
 
 ### What Should I Listen To Right Now?
-**Triggers:** "what should I listen to", "what should I play", "recommend something now",
-"I need music", "play something"
+**Triggers:** "what should I listen to", "what song should I play", "recommend a song now",
+"I need music", "recommend something to listen to"
 Run: `python3 {baseDir}/scripts/daily_pick.py now <profile.json> <storefront>` (time of day + taste)
 
 ### Concert Prep Playlist

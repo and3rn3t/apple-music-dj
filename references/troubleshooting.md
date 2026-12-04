@@ -269,8 +269,8 @@ brew install python3
 **Fix (Linux):**
 
 ```bash
-sudo apt install python3   # Debian/Ubuntu
-sudo dnf install python3   # Fedora
+apt install python3   # Debian/Ubuntu (as an administrator)
+dnf install python3   # Fedora (as an administrator)
 ```
 
 ---
@@ -286,8 +286,8 @@ brew install jq
 **Fix (Linux):**
 
 ```bash
-sudo apt install jq   # Debian/Ubuntu
-sudo dnf install jq   # Fedora
+apt install jq   # Debian/Ubuntu (as an administrator)
+dnf install jq   # Fedora (as an administrator)
 ```
 
 ---

@@ -316,3 +316,10 @@ class TestDemoPlaylistsAreFullLength:
         r = run_demo(home, "run", "strategy_engine.py", *args, "--profile", "DEMO_PROFILE")
         assert r.returncode == 0, r.stderr
         assert floor <= json.loads(r.stdout)["track_count"] <= 30
+
+
+def test_demo_env_is_an_allowlist(monkeypatch):
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "leak")
+    monkeypatch.setenv("GITHUB_TOKEN", "leak")
+    env = demo.demo_env("http://127.0.0.1:1")
+    assert "AWS_SECRET_ACCESS_KEY" not in env and "GITHUB_TOKEN" not in env

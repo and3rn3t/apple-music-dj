@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.3] — 2026-12-04
+
+### Security
+
+- `apple_music_api.sh` and `verify_setup.sh` refuse a token containing characters a real token never has (quote, backslash, whitespace), so a bad value can't inject curl options through the auth config.
+- `demo.py` passes the child processes an allowlist of environment variables instead of copying everything but `APPLE_*`.
+- Concert-prep and new-release workflow docs say that creating a playlist writes to the library and needs a yes; trigger phrases in `SKILL.md` and `features.md` carry a music qualifier; troubleshooting no longer shows `sudo`.
+
 ## [3.5.2] — 2026-12-04
 
 ### Fixed

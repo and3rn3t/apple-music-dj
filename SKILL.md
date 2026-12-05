@@ -205,9 +205,9 @@ Journey from familiar artists outward to new territory in 3 "rings" of distance.
 
 ### Strategy 5: Playlist Refresh / Evolution
 **Triggers:** "refresh my [playlist]", "update my [playlist]", "evolve", "getting stale"
-Analyzes existing playlist's sonic signature, adds fresh matching tracks, optionally
-prunes overplayed songs. Changing the original playlist adds or removes tracks, so show the
-proposed additions and removals and only apply them after a yes.
+Analyzes the playlist's sonic signature and proposes ~10 fresh tracks that fit it and your taste.
+It only adds, never removes. `--create` appends them to `--playlist-id` (logged to the history),
+so show the proposed additions and only apply them after a yes.
 
 ### Strategy 6: Similar ("songs like X")
 **Triggers:** "songs like [artist/song]", "more like [artist]", "similar to", "more like track 3"

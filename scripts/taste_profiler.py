@@ -48,6 +48,7 @@ from _common import (
     check_user_token_age,
     get_storefront,
     rating_signals_from,
+    recording_keys,
     require_env_tokens,
     resolve_artist_ids,
     save_snapshot,
@@ -352,27 +353,37 @@ def song_catalog_id(song: dict) -> str:
     return (rel[0].get("id") if rel else None) or song.get("id", "")
 
 
-def fetch_more_library_ids(first_chunk: dict | None, verbose: bool = False) -> list[str]:
-    """Catalog IDs of library songs past the first chunk, so "not in your library" covers the whole library.
+def library_song_keys(song: dict) -> set[str]:
+    """Recording keys for a library song resource (its own artist and title)."""
+    attrs = song.get("attributes", {})
+    return recording_keys(attrs.get("artistName", ""), attrs.get("name", ""))
 
-    Only IDs are kept; the taste signal still comes from the first chunk. Stops at a short chunk
+
+def fetch_more_library_ids(first_chunk: dict | None, verbose: bool = False) -> tuple[list[str], set[str]]:
+    """Catalog IDs and recording keys of library songs past the first chunk, so "not in your library"
+    covers the whole library (the same song on another release is caught by its key).
+
+    Only IDs and keys are kept; the taste signal still comes from the first chunk. Stops at a short chunk
     (end of the library), a failed call, or LIBRARY_ID_CAP.
     """
     if len((first_chunk or {}).get("data", [])) < LIBRARY_CHUNK:
-        return []
+        return [], set()
     ids: list[str] = []
+    keys: set[str] = set()
     offset = LIBRARY_CHUNK
     while offset < LIBRARY_ID_CAP:
         log(f"Reading the rest of your library ({offset} songs so far)...", verbose)
         chunk = call_api("library-songs", "100", str(offset), str(LIBRARY_CHUNK))
         songs = (chunk or {}).get("data", [])
         ids.extend(filter(None, (song_catalog_id(song) for song in songs)))
+        for song in songs:
+            keys |= library_song_keys(song)
         if len(songs) < LIBRARY_CHUNK:
-            return ids
+            return ids, keys
         offset += LIBRARY_CHUNK
     print(f"NOTE: read {LIBRARY_ID_CAP} library songs and stopped; songs beyond that can still be recommended.",
           file=sys.stderr)
-    return ids
+    return ids, keys
 
 
 def extract_ratings(ratings_data: dict | None) -> tuple[list[str], list[str]]:
@@ -562,7 +573,9 @@ def build_profile(args) -> dict:
             is_loved = bool(loved_set & {cat_id, sid})
             all_tracks.extend(tag_source([song], "loved" if is_loved else "library"))
 
-    library_song_ids = list(dict.fromkeys(library_song_ids + fetch_more_library_ids(lib_songs, verbose)))
+    more_ids, more_keys = fetch_more_library_ids(lib_songs, verbose)
+    library_song_ids = list(dict.fromkeys(library_song_ids + more_ids))
+    library_keys = more_keys.union(*(library_song_keys(song) for song in (lib_songs or {}).get("data", [])))
 
     # Extract tracks from heavy rotation (albums/playlists contain nested tracks)
     if heavy_rotation and "data" in heavy_rotation:
@@ -629,6 +642,9 @@ def build_profile(args) -> dict:
         "disliked_song_ids": disliked_songs,
         "rating_signals": rating_signals,
         "library_song_ids": library_song_ids,
+        "library_artist_names": sorted({a.get("attributes", {}).get("name", "")
+                                        for a in (lib_artists or {}).get("data", [])} - {""}),
+        "library_keys": sorted(library_keys),  # artist|title per library song: the same song on another release
         "recently_added_artists": recently_added_artists[:10],
         "station_genres": sorted(set(station_genres)),
         "replay_highlights": replay,

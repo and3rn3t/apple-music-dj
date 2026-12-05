@@ -10,13 +10,26 @@ from strategies.scoring import CONSTELLATION_SPLIT
 
 # ── Strategy: Constellation Discovery ────────────────────────────
 
+def _real_genres(artist_obj: dict) -> list[str]:
+    return [g for g in artist_obj.get("attributes", {}).get("genreNames", []) if g.lower() != "music"]
+
+
+def _artist_genres(sf: str, artist: dict) -> list[str]:
+    """The seed artist's catalog genres (one artist-detail call), or [] when unknown."""
+    if not artist.get("id"):
+        return []
+    detail = (call_api("artist-detail", sf, artist["id"]) or {}).get("data", [])
+    return _real_genres(detail[0]) if detail else []
+
 def strategy_constellation(profile: dict, sf: str, target_size: int = 25,
                            rng: random.Random | None = None) -> list[dict]:
     """Gradual discovery: familiar → expansion → frontier."""
     top_artists = profile.get("top_artists", [])[:8]
     user_genres = [g["genre"] for g in profile.get("genre_distribution", [])[:10]]
     library_ids = set(profile.get("library_song_ids", []))
-    library_artists = {a["name"].lower() for a in profile.get("top_artists", [])}
+    # every artist you already have: the top artists plus the library's artist names
+    library_artists = ({a["name"].lower() for a in profile.get("top_artists", [])}
+                       | {n.lower() for n in profile.get("library_artist_names", [])})
     disliked = set(profile.get("disliked_song_ids", []))
 
     # Discover adjacent artists
@@ -27,15 +40,15 @@ def strategy_constellation(profile: dict, sf: str, target_size: int = 25,
         artist_name = artist.get("name", "")
         print(f"  Exploring from {artist_name}...", file=sys.stderr)
 
+        # The seed's own genres anchor "familiar" on every path, not just the search fallback
+        artist_genres = _artist_genres(sf, artist)
         # Apple's similar artists when the catalog has them; otherwise search by name + genre
-        artist_genres: list[str] = []
         candidates = _similar_artists(sf, artist["id"]) if artist.get("id") else []
         if not candidates:
             artist_obj = search_artist(sf, artist_name)
             if not artist_obj:
                 continue
-            artist_genres = [g for g in artist_obj.get("attributes", {}).get("genreNames", [])
-                             if g.lower() != "music"]
+            artist_genres = artist_genres or _real_genres(artist_obj)
             search_query = f"{artist_name} {' '.join(artist_genres[:2])}"
             candidates = _first_data(call_api("search", sf, search_query, "artists"), "artists")
 

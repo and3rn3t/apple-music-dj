@@ -251,6 +251,30 @@ _page_failed() {
   echo "WARN: stopped at item ${offset} after a failed request; results are partial." >&2
 }
 
+_paged_data() {
+  # _paged_data <path> <page_size> [start_offset] [max_items] -> JSON array of every item fetched.
+  # Pages until a short page, or max_items past start_offset (then says the list may be longer).
+  local path="$1" page_size="$2" start="${3:-0}" max="${4:-500}"
+  local sep="?"
+  [[ "$path" == *\?* ]] && sep="&"
+  local all="[]" offset="$start"
+  while true; do
+    local page data count
+    page=$(_get "${path}${sep}limit=${page_size}&offset=${offset}") || { _page_failed "$offset" "${page:-}" || return 1; break; }
+    data=$(echo "$page" | jq -c '.data // []')
+    [[ "$data" == "[]" ]] && break
+    all=$(echo "$all" "$data" | jq -s -c '.[0] + .[1]')
+    count=$(echo "$data" | jq 'length')
+    [[ "$count" -lt "$page_size" ]] && break
+    offset=$((offset + page_size))
+    if [[ $((offset - start)) -ge $max ]]; then  # safety cap
+      echo "NOTE: stopped at ${offset} items; there may be more, so results cover only the first ${offset}." >&2
+      break
+    fi
+  done
+  echo "$all"
+}
+
 cmd_recent_tracks() {
   # Paginate through all 50 available recent tracks
   require_user_token
@@ -428,13 +452,17 @@ cmd_genres() {
 }
 
 cmd_library_playlists() {
-  local limit="${1:-25}"
-  _get "/v1/me/library/playlists?limit=${limit}" | jq .
+  # library-playlists [max_items]: pages of 100, up to max_items (default 25, at most 1000)
+  local max="${1:-25}"
+  [[ "$max" =~ ^[0-9]+$ && "$max" -gt 0 ]] || { echo "ERROR: limit must be a number" >&2; return 1; }
+  [[ "$max" -gt 1000 ]] && max=1000
+  local page_size=$(( max < 100 ? max : 100 ))
+  _paged_data "/v1/me/library/playlists" "$page_size" 0 "$max" | jq '{"data": .}'
 }
 
 cmd_playlist_tracks() {
   local pid="${1:?Usage: playlist-tracks <playlist_library_id>}"
-  _get "/v1/me/library/playlists/${pid}/tracks?limit=100" | jq .
+  _paged_data "/v1/me/library/playlists/${pid}/tracks" 100 0 1000 | jq '{"data": .}'
 }
 
 # Every command that changes the user's account calls _confirm first. Without a trailing --yes
@@ -610,7 +638,7 @@ Personalized (require both tokens):
   ratings [type]                      Loved/disliked (songs|albums|playlists)
   library-artists [limit]             Library artists
   library-songs [limit]               Library songs (with catalog IDs)
-  library-playlists [limit]           Library playlists
+  library-playlists [max]             Library playlists, paged (default 25, up to 1000)
   recommendations                     Personalized recommendations
   replay-summary [year]               Replay / Music Summaries
   replay-milestones [year]            Replay milestones

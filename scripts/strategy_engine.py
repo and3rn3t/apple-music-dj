@@ -154,7 +154,7 @@ def generate_description(strategy: str, mood: str | None = None,
 def check_playlist_exists(name: str) -> str | None:
     """Check if a playlist with this name already exists. Returns playlist ID or None."""
     try:
-        result = run_script("apple_music_api.sh", "library-playlists", "100")
+        result = run_script("apple_music_api.sh", "library-playlists", "1000")
         if result.returncode != 0:
             detail = (result.stderr or "").strip().splitlines()
             print(f"WARN: Couldn't check for an existing playlist named '{name}': the API call exited "

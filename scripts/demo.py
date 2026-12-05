@@ -338,6 +338,7 @@ class MockAppleMusic:
         self.catalog = catalog or SMALL_CATALOG
         self.requests: list[dict] = []
         self.playlists: list[dict] = []
+        self.playlist_tracks: dict[str, list[dict]] = {}  # library playlist id -> track resources
         self._port = port
         self._server: ThreadingHTTPServer | None = None
 
@@ -470,9 +471,11 @@ class MockAppleMusic:
                     {"id": "ra.2", "type": "stations", "attributes": {"name": "Radiohead Station"}},
                 ]}
             if rest == ["me", "library", "playlists"]:
-                return 200, {"data": self.playlists}
+                offset, limit = self._paging(q, 25)
+                return 200, {"data": self.playlists[offset:offset + limit]}
             if rest[:3] == ["me", "library", "playlists"] and rest[-1] == "tracks":
-                return 200, {"data": []}
+                offset, limit = self._paging(q, 100)
+                return 200, {"data": self.playlist_tracks.get(rest[3], [])[offset:offset + limit]}
             if rest[:1] == ["catalog"]:
                 return self._catalog(rest[2:], q)
             return 404, {"errors": [{"status": "404", "detail": f"no mock for GET {path}"}]}
@@ -496,6 +499,11 @@ class MockAppleMusic:
         if method == "DELETE" and rest[:3] == ["me", "library", "playlists"] and rest[-1] == "tracks":
             return 204, None
         return 404, {"errors": [{"status": "404", "detail": f"no mock for {method} {path}"}]}
+
+    @staticmethod
+    def _paging(q: dict, default_limit: int) -> tuple[int, int]:
+        """(offset, limit) from the query; the live API caps a page at 100 library items."""
+        return int(q.get("offset", ["0"])[0]), min(int(q.get("limit", [str(default_limit)])[0]), 100)
 
     @staticmethod
     def _without_artists(song: dict) -> dict:

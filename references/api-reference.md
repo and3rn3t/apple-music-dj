@@ -92,7 +92,7 @@ Wrapper: `apple_music_api.sh user-storefront`.
 ```
 GET /v1/me/library/playlists?limit=25
 ```
-Wrapper: `apple_music_api.sh library-playlists [limit]`.
+Wrapper: `apple_music_api.sh library-playlists [max]` (pages of 100; default 25, up to 1000; the duplicate-name checks ask for 1000).
 
 ### Create Playlist
 ```
@@ -140,7 +140,7 @@ don't list a DELETE for library playlist tracks, so check before relying on it.
 ```
 GET /v1/me/library/playlists/{id}/tracks?limit=100
 ```
-Wrapper: `apple_music_api.sh playlist-tracks <playlist_id>`.
+Wrapper: `apple_music_api.sh playlist-tracks <playlist_id>` (pages of 100, up to 1000 tracks).
 
 ### Recently Added
 ```

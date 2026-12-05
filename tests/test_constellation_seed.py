@@ -32,7 +32,7 @@ def test_zone_follows_the_seed_not_the_users_top_genre(monkeypatch):
     zones = _zones(monkeypatch, [_artist("j", "Jazz Neighbour", genres=("Jazz",)),
                                  _artist("r", "Rock Neighbour", genres=("Rock",))])
     assert zones["j"] == "familiar"      # sounds like the seed
-    assert zones["r"] == "frontier"      # matches the user's genre but not the seed
+    assert zones["r"] == "expansion"     # matches the user's genre but not the seed: one hop, different sound
 
 
 def test_unknown_seed_genres_fall_back_to_the_users_genres(monkeypatch):

@@ -3,7 +3,7 @@
 import random
 import sys
 
-from _common import best_genre_match, call_api, filter_generic_genres, get_album_tracks, search_artist
+from _common import best_genre_match, call_api, filter_generic_genres, get_album_tracks, search_artist, song_charts
 from collections import Counter
 from strategies.candidates import USER_FILTERS, _finish
 from strategies.scoring import REFRESH_ARTIST_SCORE
@@ -55,29 +55,27 @@ def strategy_refresh(profile: dict, sf: str, playlist_id: str, target_add: int =
     print("  Fetching fresh tracks matching playlist signature...", file=sys.stderr)
     charts = call_api("charts", sf)
     if charts:
-        for section in charts.get("results", {}).values():
-            if isinstance(section, list):
-                for chart in section:
-                    for item in chart.get("data", []):
-                        tid = item.get("id", "")
-                        if tid in existing_ids or tid in disliked or tid in library_ids:
-                            continue
-                        attrs = item.get("attributes", {})
-                        item_genres = filter_generic_genres(attrs.get("genreNames", []))
-                        match = best_genre_match(item_genres, target_genres)
-                        if match > 0:
-                            candidates.append({
-                                "id": tid,
-                                "name": attrs.get("name", ""),
-                                "artist": attrs.get("artistName", ""),
-                                "album": "",
-                                "genre": item_genres,
-                                "duration_ms": attrs.get("durationInMillis"),
-                                "explicit": attrs.get("contentRating") == "explicit",
-                                "source": "refresh",
-                                "reason": "Fresh track matching your playlist's vibe.",
-                                "_score": match,
-                            })
+        for chart in song_charts(charts):
+            for item in chart.get("data", []):
+                tid = item.get("id", "")
+                if tid in existing_ids or tid in disliked or tid in library_ids:
+                    continue
+                attrs = item.get("attributes", {})
+                item_genres = filter_generic_genres(attrs.get("genreNames", []))
+                match = best_genre_match(item_genres, target_genres)
+                if match > 0:
+                    candidates.append({
+                        "id": tid,
+                        "name": attrs.get("name", ""),
+                        "artist": attrs.get("artistName", ""),
+                        "album": "",
+                        "genre": item_genres,
+                        "duration_ms": attrs.get("durationInMillis"),
+                        "explicit": attrs.get("contentRating") == "explicit",
+                        "source": "refresh",
+                        "reason": "Fresh track matching your playlist's vibe.",
+                        "_score": match,
+                    })
 
     # Source 2: New tracks from artists already in the playlist
     top_playlist_artists = [a for a, _ in playlist_artists.most_common(5)]

@@ -389,6 +389,19 @@ def search_album(sf: str, query: str) -> dict | None:
     return albums[0] if albums else None
 
 
+def song_charts(charts: dict | None) -> list[dict]:
+    """Chart sections from a `charts` response, keeping only song resources.
+
+    The charts endpoint is asked for songs *and* albums; album IDs must never reach a playlist.
+    """
+    sections = (charts or {}).get("results", {}).values()
+    return [
+        {**chart, "data": [i for i in chart.get("data", []) if i.get("type", "songs") == "songs"]}
+        for section in sections if isinstance(section, list)
+        for chart in section
+    ]
+
+
 def filter_generic_genres(genres: list[str]) -> list[str]:
     """Remove generic genres like 'Music' that Apple puts on everything."""
     return [g for g in genres if g.lower() not in GENERIC_GENRES]

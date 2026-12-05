@@ -501,7 +501,10 @@ class MockAppleMusic:
     def _catalog(self, rest: list[str], q: dict) -> tuple[int, dict]:
         cat = self.catalog
         if rest == ["charts"]:
-            return 200, {"results": {"songs": [{"name": "Top Songs", "data": [cat.song(sid) for sid in cat.charts]}]}}
+            return 200, {"results": {
+                "songs": [{"name": "Top Songs", "data": [cat.song(sid) for sid in cat.charts]}],
+                "albums": [{"name": "Top Albums", "data": [cat.album(a) for a in cat.albums]}],
+            }}
         if rest == ["genres"]:
             return 200, {"data": [{"id": "20", "type": "genres", "attributes": {"name": "Alternative"}}]}
         if rest == ["search"]:

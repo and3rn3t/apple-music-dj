@@ -43,11 +43,12 @@ Wrapper: `apple_music_api.sh heavy-rotation`.
 
 ### Ratings
 ```
-GET /v1/me/ratings/songs?limit=100
+GET /v1/me/ratings/songs?ids=907242702,1151618586      (ids= is required; no "list all" form is documented)
+GET /v1/me/ratings/library-songs?ids=i.ABC123
 GET /v1/me/ratings/albums?limit=100
 ```
 Returns items with `value`: 1 (loved) or -1 (disliked).
-Wrapper: `apple_music_api.sh ratings [songs|albums|playlists]`.
+Wrapper: `apple_music_api.sh ratings [songs|library-songs|albums|playlists] [id,id,...]`. The profiler asks about the songs it has already seen (recent, library, heavy rotation, the previous profile), so a rating on a song it never fetched is not picked up.
 
 ### Library Artists
 ```

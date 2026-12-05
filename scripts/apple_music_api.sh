@@ -275,12 +275,19 @@ cmd_heavy_rotation() {
 }
 
 cmd_ratings() {
-  local rtype="${1:-songs}"  # songs, albums, playlists, music-videos
+  # ratings <type> [id,id,...]: Apple documents the read as "get multiple ratings", keyed by ids=
+  local rtype="${1:-songs}"  # songs, library-songs, albums, playlists, music-videos
+  local ids="${2:-}"
   case "$rtype" in
-    songs|albums|playlists|music-videos) ;;
-    *) echo "ERROR: Invalid rating type: $rtype (allowed: songs, albums, playlists, music-videos)" >&2; return 1 ;;
+    songs|library-songs|albums|playlists|music-videos) ;;
+    *) echo "ERROR: Invalid rating type: $rtype (allowed: songs, library-songs, albums, playlists, music-videos)" >&2; return 1 ;;
   esac
-  _get "/v1/me/ratings/${rtype}?limit=100" | jq .
+  if [[ -n "$ids" ]]; then
+    [[ "$ids" =~ ^[A-Za-z0-9._,-]+$ ]] || { echo "ERROR: ids must be a comma-separated list of IDs" >&2; return 1; }
+    _get "/v1/me/ratings/${rtype}?ids=${ids}" | jq .
+  else
+    _get "/v1/me/ratings/${rtype}?limit=100" | jq .
+  fi
 }
 
 cmd_library_artists() {

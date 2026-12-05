@@ -155,7 +155,7 @@ SMALL_CATALOG = Catalog(
     similar={"a1": ["a2", "a4"], "a2": ["a1"], "a3": ["a1"], "a4": ["a1", "a2"]},
     content_ratings={"s7": "explicit", "s12": "explicit", "s13": "clean"},  # s7 has a clean twin (s13); s12 has none
     playlist_id="pl.demo-alt-essentials", playlist_name="Alt Essentials", playlist_songs=[f"s{i}" for i in range(1, 14)],
-    library_songs=["s1", "s4"], ratings={"s5": 1, "s11": -1}, recent_tracks=["s1", "s2", "s6"],
+    library_songs=["s1", "s4", "s5", "s11"], ratings={"s5": 1, "s11": -1}, recent_tracks=["s1", "s2", "s6"],
     library_artists=["a1", "a2"], charts=["s9", "s12"], recently_added_album="alb4",
 )
 
@@ -428,9 +428,16 @@ class MockAppleMusic:
                 return 200, {"data": []}
             if rest == ["me", "recent", "played"]:
                 return 200, {"data": []}
-            if rest == ["me", "ratings", "songs"]:
-                return 200, {"data": [{"id": sid, "type": "ratings", "attributes": {"value": v}}
-                                      for sid, v in cat.ratings.items()]}
+            if rest in (["me", "ratings", "songs"], ["me", "ratings", "library-songs"]):
+                # Like the live API: ratings are read by ID; there is no "list all" form
+                ids = [i for i in q.get("ids", [""])[0].split(",") if i]
+                if not ids:
+                    return 400, {"errors": [{"status": "400", "title": "Missing ids"}]}
+                library = rest[-1] == "library-songs"
+                return 200, {"data": [{"id": rid, "type": "library-ratings" if library else "ratings",
+                                       "attributes": {"value": cat.ratings[rid.removeprefix("i.")]}}
+                                      for rid in ids if rid.removeprefix("i.") in cat.ratings
+                                      and library == rid.startswith("i.")]}
             if rest == ["me", "music-summaries"] or rest == ["me", "music-summaries", "milestones"]:
                 return 404, {"errors": [{"status": "404", "title": "Replay not available"}]}
             if rest == ["me", "library", "artists"]:

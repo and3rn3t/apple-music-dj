@@ -116,7 +116,7 @@ def _dispatcher_commands() -> set[str]:
 # One representative invocation per command; ids/ipaths come from the mock catalog and `ids_file`.
 COMMAND_ARGS = {
     "verify": [], "user-storefront": [], "recent-tracks": [], "recent-played": [], "heavy-rotation": [],
-    "ratings": ["songs"], "library-artists": ["5"], "library-songs": ["5"], "library-playlists": ["5"],
+    "ratings": ["songs", "s5,s11"], "library-artists": ["5"], "library-songs": ["5"], "library-playlists": ["5"],
     "recommendations": [], "replay-summary": ["2024"], "replay-milestones": ["2024"],
     "playlist-tracks": ["p.1"], "recently-added": ["5"], "recent-stations": [],
     "search": ["us", "radiohead"], "charts": ["us"], "artist-albums": ["us", "a1"],
@@ -409,7 +409,7 @@ class TestProfiler:
         assert p["data_summary"]["recently_added_items"] == 1 and p["data_summary"]["recent_stations"] == 2
         assert {a["name"] for a in p["top_artists"]} >= {"Radiohead", "Oasis", "Muse"}
         assert p["loved_track_ids"] == ["s5"] and p["disliked_song_ids"] == ["s11"]
-        assert set(p["library_song_ids"]) == {"s1", "s4"}  # catalog IDs, not i.* library IDs
+        assert set(p["library_song_ids"]) == {"s1", "s4", "s5", "s11"}  # catalog IDs, not i.* library IDs
 
     def test_saves_private_snapshot_without_ids(self, api, profile):
         snaps = list((api.home / ".apple-music-dj" / "snapshots").glob("*.json"))

@@ -91,10 +91,10 @@ def strategy_mood(profile: dict, sf: str, mood: str, target_size: int = 30,
     library_ids = set(profile.get("library_song_ids", []))
     disliked = set(profile.get("disliked_song_ids", []))
 
-    def score(genres: list[str]) -> float | None:
+    def score(genres: list[str], name: str = "", duration_ms: int | None = None) -> float | None:
         """None when the track's energy is too far from the mood's, or it fits neither the
         mood's genres nor yours."""
-        energy_fit = 1 - abs(track_energy(genres) - target_energy)
+        energy_fit = 1 - abs(track_energy(genres, name, duration_ms) - target_energy)
         genre_match = best_genre_match(genres, target_genres)
         taste = taste_affinity(genres, user_genres)
         if energy_fit < MIN_ENERGY_FIT or (genre_match == 0 and taste == 0):
@@ -114,7 +114,7 @@ def strategy_mood(profile: dict, sf: str, mood: str, target_size: int = 30,
                 tid = item.get("id", "")
                 if tid in library_ids or tid in disliked:
                     continue
-                item_score = score(item_genres)
+                item_score = score(item_genres, attrs.get("name", ""), attrs.get("durationInMillis"))
                 if item_score is not None:
                     candidates.append({
                         "id": tid,
@@ -147,7 +147,7 @@ def strategy_mood(profile: dict, sf: str, mood: str, target_size: int = 30,
                 if tid in library_ids or tid in disliked:
                     continue
                 item_genres = filter_generic_genres(attrs.get("genreNames", []))
-                item_score = score(item_genres)
+                item_score = score(item_genres, attrs.get("name", ""), attrs.get("durationInMillis"))
                 if item_score is not None:
                     candidates.append({
                         "id": tid,

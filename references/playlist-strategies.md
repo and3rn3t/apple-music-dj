@@ -295,6 +295,11 @@ Each track's `energy` (0–1) is the mean of its genres' values in `GENRE_ENERGY
 A genre that table doesn't list takes the value of the listed genre its name ends with
 ("Garage Rock" → Rock, "Underground Rap" → Hip-Hop/Rap); only a name with no listed genre in it
 counts as 0.5.
+That genre prior is then nudged by the title and length (`track_energy_detail`, which also returns
+what moved it; sequenced tracks carry it as `energy_shifts`): a version tag like "(Acoustic)",
+"- Piano Version" or an "Intro"/"Interlude" title lowers it by 0.25, "(Remix)"/"(Extended Mix)" raises
+it by 0.15, tracks over 7 minutes lose 0.08, and short (under 2:30) tracks in a 0.6+ genre gain 0.05.
+That separates a band's ballad from its loudest single, which share a genre tag.
 `sequence_tracks(arc=...)` orders by it before applying the hard rules:
 
 - `wave` (default) — medium opener, build, peak in the middle, wind-down

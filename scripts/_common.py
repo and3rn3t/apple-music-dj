@@ -718,6 +718,31 @@ def _rater(profile: dict, who: str) -> dict:
 CLEAN_LOOKUP_LIMIT = 15  # catalog searches per run spent looking for clean versions of explicit songs
 
 
+def title_key(name: str) -> str:
+    """Song title without bracketed or " - " suffixes, for spotting one song on several releases."""
+    base = re.split(r"\s[(\[]|\s-\s", name, maxsplit=1)[0]
+    return re.sub(r"[\W_]", "", base.casefold())  # \W is Unicode-aware: 春 and 夏 stay distinct
+
+
+def recording_keys(artist: str, name: str, isrc: str | None = None) -> set[str]:
+    """Keys that identify one recording across its single, album, deluxe and remaster releases.
+
+    The artist plus the title without edition suffixes, and the ISRC when the track carries one.
+    Two tracks are the same recording when their key sets intersect; IDs stay for writes.
+    """
+    keys = {f"isrc:{isrc.upper()}"} if isrc else set()
+    title = title_key(name)
+    if title:
+        keys.add(f"{artist.casefold()}|{title}")
+    return keys
+
+
+def song_keys(song: dict) -> set[str]:
+    """recording_keys for a candidate dict or a song resource's attributes."""
+    attrs = song.get("attributes", song)
+    return recording_keys(attrs.get("artist") or attrs.get("artistName", ""), attrs.get("name", ""), attrs.get("isrc"))
+
+
 def user_filters(config: dict, recent_track_ids: set[str] | None = None, profile: dict | None = None,
                  profile_b: dict | None = None, *, clean_only: bool | None = None,
                  storefront: str | None = None, include_library: bool = False) -> dict:
@@ -748,6 +773,12 @@ def user_filters(config: dict, recent_track_ids: set[str] | None = None, profile
         "blocked_ids": {tid for p in (profile, profile_b) if p
                         for tid in (p.get("disliked_song_ids") or []) + ([] if include_library
                                                                           else p.get("library_song_ids") or [])},
+        # the same recordings under other IDs (single vs album vs deluxe): library songs and your dislikes
+        "blocked_keys": {key for p in (profile, profile_b) if p and not include_library
+                         for key in p.get("library_keys") or []}
+                        | {key for rater in raters for entry in rater["signals"].get("songs", {}).values()
+                           if entry.get("value") == -1 and entry.get("name")
+                           for key in recording_keys(entry.get("artist", ""), entry["name"])},
         "clean_only": config.get("clean_only") is True if clean_only is None else clean_only,
         "storefront": storefront,
         "clean_lookups_left": CLEAN_LOOKUP_LIMIT,
@@ -762,7 +793,8 @@ def passes_user_filters(candidate: dict, filters: dict | None) -> bool:
     if filters.get("clean_only") and candidate.get("explicit"):
         return False
     return (candidate.get("artist", "").lower() not in (filters.get("excluded_artists") or set())
-            and candidate.get("id") not in (filters.get("recent_track_ids") or set()))
+            and candidate.get("id") not in (filters.get("recent_track_ids") or set())
+            and not song_keys(candidate) & (filters.get("blocked_keys") or set()))
 
 
 def swap_explicit_for_clean(candidate: dict, filters: dict | None) -> dict:
@@ -881,7 +913,7 @@ def set_song_rating(signals: dict, song_id: str, value: int, attrs: dict | None 
     if value == 0:
         songs.pop(song_id, None)
     elif attrs and attrs.get("artistName"):
-        songs[song_id] = {"value": value, "artist": attrs["artistName"],
+        songs[song_id] = {"value": value, "artist": attrs["artistName"], "name": attrs.get("name", ""),
                           "genres": filter_generic_genres(attrs.get("genreNames", []))}
     elif song_id in songs:
         songs[song_id]["value"] = value

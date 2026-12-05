@@ -724,7 +724,7 @@ class TestStrategyBlend:
             if cmd == "artist-top":
                 return _top(tops.get(args[1], []))
             if cmd == "song-detail":
-                return {"data": [_song(args[1], "Loved", "Someone", ["Pop"])]}
+                return {"data": [_song(args[1], f"Loved {args[1]}", "Someone", ["Pop"])]}
             return None
         patch_everywhere(monkeypatch, "call_api", mock)
 

@@ -17,8 +17,8 @@ def _song(i: int) -> dict:
 class TestLibraryIds:
     def test_short_first_chunk_means_the_library_is_already_complete(self, monkeypatch):
         monkeypatch.setattr(tp, "call_api", lambda *a: pytest.fail("no more calls expected"))
-        assert tp.fetch_more_library_ids({"data": [_song(1)]}) == []
-        assert tp.fetch_more_library_ids(None) == []
+        assert tp.fetch_more_library_ids({"data": [_song(1)]}) == ([], set())
+        assert tp.fetch_more_library_ids(None) == ([], set())
 
     def test_reads_every_chunk_until_a_short_one(self, monkeypatch):
         monkeypatch.setattr(tp, "LIBRARY_CHUNK", 3)
@@ -30,21 +30,21 @@ class TestLibraryIds:
             return {"data": library[int(offset):int(offset) + int(chunk)]}
 
         monkeypatch.setattr(tp, "call_api", api)
-        ids = tp.fetch_more_library_ids({"data": library[:3]})
+        ids, _ = tp.fetch_more_library_ids({"data": library[:3]})
         assert ids == [f"s{i}" for i in range(3, 8)] and offsets == [3, 6]
 
     def test_stops_at_the_cap_and_says_so(self, monkeypatch, capsys):
         monkeypatch.setattr(tp, "LIBRARY_CHUNK", 2)
         monkeypatch.setattr(tp, "LIBRARY_ID_CAP", 6)
         monkeypatch.setattr(tp, "call_api", lambda cmd, page, offset, chunk: {"data": [_song(1), _song(2)]})
-        assert len(tp.fetch_more_library_ids({"data": [_song(0), _song(9)]})) == 4
+        assert len(tp.fetch_more_library_ids({"data": [_song(0), _song(9)]})[0]) == 4
         assert "stopped" in capsys.readouterr().err
 
     def test_a_failed_chunk_keeps_what_was_read(self, monkeypatch):
         monkeypatch.setattr(tp, "LIBRARY_CHUNK", 2)
         replies = iter([{"data": [_song(2), _song(3)]}, None])
         monkeypatch.setattr(tp, "call_api", lambda *a: next(replies))
-        assert tp.fetch_more_library_ids({"data": [_song(0), _song(1)]}) == ["s2", "s3"]
+        assert tp.fetch_more_library_ids({"data": [_song(0), _song(1)]})[0] == ["s2", "s3"]
 
 
 @pytest.fixture

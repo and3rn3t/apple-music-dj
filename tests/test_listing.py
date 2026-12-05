@@ -62,11 +62,11 @@ def test_description_keeps_every_trigger_phrase_agents_rely_on():
     desc = description().lower().replace("\n", " ")
     normalized = re.sub(r"\s+", " ", desc)
     for phrase in ("apple music", "playlists", "music recommendations", "what should i listen to",
-                   "surprise me", "deep cuts", "songs like", "similar to", "more like", "taste dna",
+                   "deep cuts", "songs like", "more music like", "taste dna",
                    "taste card", "compatibility", "year in review", "listening stats",
-                   "what have i missed", "album deep dive", "rabbit hole", "concert prep", "daily song",
-                   "blend", "throwback", "taste drift", "import my playlist", "i didn't like track",
-                   "add the missing albums", "new release", "cron", "dj"):
+                   "what have i missed in music", "album deep dive", "rabbit hole", "concert prep", "daily song",
+                   "throwback playlist", "taste drift", "import my playlist", "i didn't like track",
+                   "add the missing albums", "new release", "cron", "dj", "use only for music requests"):
         assert phrase in normalized, f"trigger phrase dropped from the description: {phrase!r}"
 
 

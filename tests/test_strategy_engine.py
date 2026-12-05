@@ -1004,7 +1004,7 @@ class TestMainCli:
         tracks = [{"id": "t1", "name": "N", "artist": "A", "album": "B", "genre": []}]
         state = {"tracks": tracks, "created": [], "favorited": []}
         monkeypatch.setattr(se, "create_playlist_from_tracks",
-                            lambda t, n, d: state["created"].append(n) or True)
+                            lambda t, n, d, strategy: state["created"].append(n) or True)
         monkeypatch.setattr(se, "favorite_tracks", lambda t: state["favorited"].append(t) or
                             {"favorited": len(t), "failed": 0})
         monkeypatch.setattr("playlist_history.log_playlist", lambda *a, **k: None)

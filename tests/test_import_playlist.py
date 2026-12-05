@@ -213,15 +213,17 @@ class TestMain:
         assert out["counts"]["fuzzy"] == 1 and out["counts"]["unmatched"] == 1
         assert "created" not in out
 
-    def test_create_builds_and_logs(self, env, monkeypatch, capsys):
+    def test_create_builds_and_logs_once_as_an_import(self, env, monkeypatch, capsys):
         created, logged = [], []
         monkeypatch.setattr("strategy_engine.create_playlist_from_tracks",
-                            lambda tracks, name, desc: created.append((tracks, name)) or True)
+                            lambda tracks, name, desc, strategy: created.append((tracks, name, strategy)) or True)
+        # build_playlist.sh does the logging; the importer must not log a second entry
         monkeypatch.setattr("playlist_history.log_playlist", lambda *a: logged.append(a))
         env("--create", "--name", "Imported")
         assert json.loads(capsys.readouterr().out)["created"] == "Imported"
         assert created[0][1] == "Imported" and [t["id"] for t in created[0][0]] == ["s1"]
-        assert logged == [("Imported", "import", ["s1"])]
+        assert created[0][2] == "import"
+        assert logged == []
 
     def test_create_needs_name(self, env):
         with pytest.raises(SystemExit):

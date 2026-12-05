@@ -648,10 +648,52 @@ def genre_energy(genre: str) -> float | None:
     return GENRE_ENERGY.get(base) if base else None
 
 
-def track_energy(genres: list[str]) -> float:
+def genre_energy_prior(genres: list[str]) -> float:
     """Average 0-1 energy of a track's genres (0.5 when none are recognised)."""
     known = [e for e in (genre_energy(g) for g in genres) if e is not None]
     return sum(known) / len(known) if known else 0.5
+
+
+# Apple has no audio features, so a track's energy is its genre prior nudged by what the title and
+# length give away. Genre tags are coarse (a band's ballad and its loudest single share one), and
+# these separate them. Title markers only count in a version tag ("Song (Acoustic)", "Song - Remix")
+# or when the whole title is an intro or interlude, so "Piano Man" and "Intro to Love" are left alone.
+_VERSION_TAG = r"(?:[(\[]| - )[^)\]]*\b(?:{})\b"
+_QUIET_TITLE = re.compile(_VERSION_TAG.format(r"acoustic|unplugged|stripped|piano|lullaby|orchestral|strings|ballad"),
+                          re.IGNORECASE)
+_LOUD_TITLE = re.compile(_VERSION_TAG.format(r"remix(?:ed)?|club mix|extended|vip|dub mix"), re.IGNORECASE)
+_INTERLUDE_TITLE = re.compile(r"^\s*(?:intro|interlude|outro|prelude)(?:\s*(?:pt\.?\s*)?\d+)?\s*(?:[(\[-].*)?$",
+                              re.IGNORECASE)
+QUIET_TITLE_SHIFT, LOUD_TITLE_SHIFT = -0.25, 0.15
+SHORT_TRACK_MS, LONG_TRACK_MS = 150_000, 420_000
+SHORT_TRACK_SHIFT, LONG_TRACK_SHIFT = 0.05, -0.08  # weak priors: short tracks run hot, long ones build slowly
+
+
+def track_energy_detail(genres: list[str], name: str = "", duration_ms: int | None = None) -> tuple[float, dict[str, float]]:
+    """(0-1 energy, the adjustments that moved it off the genre prior), for debugging.
+
+    The genre prior is shifted by title markers (acoustic, piano, intro/interlude lower it;
+    remix, extended raise it) and a weak duration prior, then clamped to 0-1.
+    """
+    prior = genre_energy_prior(genres)
+    shifts: dict[str, float] = {}
+    title = 0.0
+    if _QUIET_TITLE.search(name) or _INTERLUDE_TITLE.match(name):
+        title += QUIET_TITLE_SHIFT
+    if _LOUD_TITLE.search(name):
+        title += LOUD_TITLE_SHIFT
+    if title:
+        shifts["title"] = title
+    if duration_ms and duration_ms > LONG_TRACK_MS:
+        shifts["duration"] = LONG_TRACK_SHIFT
+    elif duration_ms and duration_ms < SHORT_TRACK_MS and prior >= 0.6:
+        shifts["duration"] = SHORT_TRACK_SHIFT
+    return min(1.0, max(0.0, prior + sum(shifts.values()))), shifts
+
+
+def track_energy(genres: list[str], name: str = "", duration_ms: int | None = None) -> float:
+    """0-1 energy of a track: its genres' prior, adjusted by its title and length when given."""
+    return track_energy_detail(genres, name, duration_ms)[0]
 
 
 def _families(genre: str) -> list[int]:

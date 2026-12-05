@@ -1,6 +1,6 @@
 """Ordering a finished candidate list into a listenable playlist (energy arcs, album caps)."""
 
-from _common import track_energy
+from _common import track_energy_detail
 from collections import Counter
 
 
@@ -81,7 +81,10 @@ def sequence_tracks(tracks: list[dict], max_same_artist: int = 5, arc: str = "wa
 
     if arc != "none" and len(filtered) > 1:
         for t in filtered:
-            t["energy"] = round(track_energy(t.get("genre", [])), 2)
+            energy, shifts = track_energy_detail(t.get("genre", []), t.get("name", ""), t.get("duration_ms"))
+            t["energy"] = round(energy, 2)
+            if shifts:
+                t["energy_shifts"] = {k: round(v, 2) for k, v in shifts.items()}  # why it left the genre prior
         filtered = _arc_order(filtered, arc)
 
     # Greedy scheduling with artist spacing

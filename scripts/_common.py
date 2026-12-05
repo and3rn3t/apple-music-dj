@@ -380,6 +380,48 @@ def search_artist(sf: str, name: str) -> dict | None:
     return artists[0] if artists else None
 
 
+ARTIST_ID_CACHE = APP_DIR / "artist_ids.json"
+
+
+def _load_artist_id_cache(path: Path) -> dict[str, str]:
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(data, dict) else {}
+
+
+def resolve_artist_ids(artists: list[dict], sf: str, limit: int = 20, search=search_artist,
+                       clean=lambda text: text, cache_path: Path | None = None) -> int:
+    """Fill in missing catalog IDs on `artists` (dicts with `name`/`id`); returns how many were found.
+
+    An artist is only accepted when the catalog's top match has the same name, so a common name
+    can't quietly turn into a different artist. With `cache_path`, name -> ID lookups are kept
+    there (private file) so later runs don't search again.
+    """
+    cache = _load_artist_id_cache(cache_path) if cache_path else {}
+    found = 0
+    dirty = False
+    for artist in artists[:limit]:
+        if artist.get("id"):
+            continue
+        key = artist["name"].casefold()
+        if key in cache:
+            artist["id"] = cache[key]
+            found += 1
+            continue
+        match = search(sf, artist["name"])
+        name = ((match or {}).get("attributes") or {}).get("name", "")
+        if match and match.get("id") and clean(name).casefold() == key:
+            artist["id"] = match["id"]
+            cache[key] = match["id"]
+            found += 1
+            dirty = True
+    if cache_path and dirty:
+        write_private(cache_path, json.dumps(cache, indent=2))
+    return found
+
+
 def search_album(sf: str, query: str) -> dict | None:
     """Search for an album by name and return the top match."""
     result = call_api("search", sf, query, "albums")
@@ -387,6 +429,19 @@ def search_album(sf: str, query: str) -> dict | None:
         return None
     albums = result.get("results", {}).get("albums", {}).get("data", [])
     return albums[0] if albums else None
+
+
+def song_charts(charts: dict | None) -> list[dict]:
+    """Chart sections from a `charts` response, keeping only song resources.
+
+    The charts endpoint is asked for songs *and* albums; album IDs must never reach a playlist.
+    """
+    sections = (charts or {}).get("results", {}).values()
+    return [
+        {**chart, "data": [i for i in chart.get("data", []) if i.get("type", "songs") == "songs"]}
+        for section in sections if isinstance(section, list)
+        for chart in section
+    ]
 
 
 def filter_generic_genres(genres: list[str]) -> list[str]:

@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from _common import (
+    ARTIST_ID_CACHE,
     GENRE_ENERGY,
     HIGH_ENERGY,
     LOW_ENERGY,
@@ -48,6 +49,7 @@ from _common import (
     get_storefront,
     rating_signals_from,
     require_env_tokens,
+    resolve_artist_ids,
     save_snapshot,
     write_private,
 )
@@ -185,12 +187,12 @@ def extract_artists(tracks: list[dict]) -> list[dict]:
         rels = track.get("relationships", {})
         artists_rel = rels.get("artists", {}).get("data", [])
         for a in artists_rel:
-            artist_data[name]["ids"].add(a.get("id", ""))
+            artist_data[name]["ids"].add(a.get("id", ""))  # library artists ("r.…") are rejected by catalog endpoints
 
     total = sum(a["weight"] for a in artist_data.values()) or 1
     result = []
     for a in sorted(artist_data.values(), key=lambda x: (-x["weight"], -x["count"])):
-        ids = sorted(a["ids"] - {""})
+        ids = sorted(i for i in a["ids"] if i and not i.startswith("r."))
         result.append({
             "name": a["name"],
             "id": ids[0] if ids else None,
@@ -282,6 +284,95 @@ def compute_mainstream_score(top_artists: list[dict], chart_data: dict | None,
     else:
         on_charts = sum(a.get("play_weight", 0) for a in top_artists if a["name"].lower() in chart_artist_names)
     return round(min(on_charts, 1.0), 2)
+
+
+RATINGS_BATCH = 100  # ids per ratings request
+
+
+def rateable_ids(recent_tracks: list[dict], lib_songs: dict | None, heavy_rotation: dict | None,
+                 previous: dict | None = None) -> tuple[list[str], list[str]]:
+    """Song IDs worth asking the ratings endpoint about: (catalog IDs, library `i.…` IDs).
+
+    Apple has no "list all my ratings" call; ratings are read by ID. So ask about the songs the
+    profile already fetched, plus anything the previous profile knew was rated (e.g. via feedback.py).
+    """
+    ids: dict[str, None] = {}
+    for track in recent_tracks:
+        ids[track.get("id", "")] = None
+    for song in (lib_songs or {}).get("data", []):
+        ids[song.get("id", "")] = None
+        for rel in song.get("relationships", {}).get("catalog", {}).get("data", []):
+            ids[rel.get("id", "")] = None
+    for item in (heavy_rotation or {}).get("data", []):
+        for key in ("tracks", "songs"):
+            for track in item.get("relationships", {}).get(key, {}).get("data", []):
+                ids[track.get("id", "")] = None
+    for key in ("loved_track_ids", "disliked_song_ids"):
+        for rid in (previous or {}).get(key, []):
+            ids[rid] = None
+    wanted = [i for i in ids if i]
+    return [i for i in wanted if not i.startswith("i.")], [i for i in wanted if i.startswith("i.")]
+
+
+def fetch_ratings(catalog_ids: list[str], library_ids: list[str], lib_songs: dict | None = None) -> dict:
+    """Ratings for the given IDs as one `{"data": [...]}`, read in batches from both rating endpoints.
+
+    A library song's rating comes back under its `i.…` ID; it is re-keyed to the song's catalog ID
+    (when the library response named one) so one song is never counted twice.
+    """
+    to_catalog = {song.get("id", ""): rel[0].get("id", "")
+                  for song in (lib_songs or {}).get("data", [])
+                  if (rel := song.get("relationships", {}).get("catalog", {}).get("data", []))}
+    by_id: dict[str, dict] = {}
+    for kind, ids in (("songs", catalog_ids), ("library-songs", library_ids)):
+        for start in range(0, len(ids), RATINGS_BATCH):
+            page = call_api("ratings", kind, ",".join(ids[start:start + RATINGS_BATCH]))
+            for item in (page or {}).get("data", []):
+                rid = to_catalog.get(item.get("id", "")) or item.get("id", "")
+                by_id.setdefault(rid, {**item, "id": rid})  # catalog ratings come first and win
+    return {"data": list(by_id.values())}
+
+
+def read_previous_profile(path: str | None) -> dict:
+    """The last saved profile, or {} when there is none or it is unreadable."""
+    try:
+        previous = json.loads(Path(path).expanduser().read_text()) if path else {}
+    except (OSError, ValueError):
+        return {}
+    return previous if isinstance(previous, dict) else {}
+
+
+LIBRARY_CHUNK = 500       # songs per wrapper call (five 100-song pages)
+LIBRARY_ID_CAP = 10_000   # stop reading the library after this many songs
+
+
+def song_catalog_id(song: dict) -> str:
+    """A library song's catalog ID (from include=catalog), else its own ID."""
+    rel = song.get("relationships", {}).get("catalog", {}).get("data", [])
+    return (rel[0].get("id") if rel else None) or song.get("id", "")
+
+
+def fetch_more_library_ids(first_chunk: dict | None, verbose: bool = False) -> list[str]:
+    """Catalog IDs of library songs past the first chunk, so "not in your library" covers the whole library.
+
+    Only IDs are kept; the taste signal still comes from the first chunk. Stops at a short chunk
+    (end of the library), a failed call, or LIBRARY_ID_CAP.
+    """
+    if len((first_chunk or {}).get("data", [])) < LIBRARY_CHUNK:
+        return []
+    ids: list[str] = []
+    offset = LIBRARY_CHUNK
+    while offset < LIBRARY_ID_CAP:
+        log(f"Reading the rest of your library ({offset} songs so far)...", verbose)
+        chunk = call_api("library-songs", "100", str(offset), str(LIBRARY_CHUNK))
+        songs = (chunk or {}).get("data", [])
+        ids.extend(filter(None, (song_catalog_id(song) for song in songs)))
+        if len(songs) < LIBRARY_CHUNK:
+            return ids
+        offset += LIBRARY_CHUNK
+    print(f"NOTE: read {LIBRARY_ID_CAP} library songs and stopped; songs beyond that can still be recommended.",
+          file=sys.stderr)
+    return ids
 
 
 def extract_ratings(ratings_data: dict | None) -> tuple[list[str], list[str]]:
@@ -416,7 +507,10 @@ def build_profile(args) -> dict:
     log(f"Got {ls_count} library songs", verbose)
 
     log("Fetching ratings...", verbose)
-    ratings = call_api("ratings", "songs")
+    catalog_ids, library_ids = rateable_ids(recent_tracks, lib_songs, heavy_rotation,
+                                            read_previous_profile(getattr(args, "cache", None)))
+    ratings = fetch_ratings(catalog_ids, library_ids, lib_songs)
+    log(f"Got {len(ratings['data'])} ratings for {len(catalog_ids) + len(library_ids)} songs", verbose)
 
     log("Fetching recommendations...", verbose)
     recs = call_api("recommendations")
@@ -468,6 +562,8 @@ def build_profile(args) -> dict:
             is_loved = bool(loved_set & {cat_id, sid})
             all_tracks.extend(tag_source([song], "loved" if is_loved else "library"))
 
+    library_song_ids = list(dict.fromkeys(library_song_ids + fetch_more_library_ids(lib_songs, verbose)))
+
     # Extract tracks from heavy rotation (albums/playlists contain nested tracks)
     if heavy_rotation and "data" in heavy_rotation:
         for item in heavy_rotation["data"]:
@@ -498,6 +594,9 @@ def build_profile(args) -> dict:
         print("  Run: scripts/verify_setup.sh  to diagnose issues.", file=sys.stderr)
         sys.exit(1)
     artists = extract_artists(all_tracks)
+    # Recent and library songs rarely carry an artists relationship, so look the rest up by name
+    resolve_artist_ids(artists, sf, limit=20, cache_path=ARTIST_ID_CACHE)
+    log(f"{sum(1 for a in artists[:20] if a['id'])}/{min(len(artists), 20)} top artists have catalog IDs", verbose)
     eras = extract_eras(all_tracks)
     energy = infer_energy_profile(genres)
     variety = compute_variety_score(artists, all_tracks)

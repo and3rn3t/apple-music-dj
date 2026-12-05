@@ -523,7 +523,7 @@ under MIT-0.
 | Taste snapshots | Genre/artist/era weights, no song IDs (last 52, one per day) | `~/.apple-music-dj/snapshots/` |
 | Cron job logs | Output of scheduled jobs (playlist names, picks) — only if cron is installed | `~/.apple-music-dj/logs/` (files `0600`) |
 | Playlist history | Names and track IDs of playlists the DJ created | `~/.apple-music-dj/playlist_history.json` |
-| Storefront cache | Your two-letter region code (e.g. `us`) | `~/.apple-music-dj/storefront.cache` |
+| Storefront and artist-ID caches | Your two-letter region code (e.g. `us`); artist name → Apple catalog artist ID, so profile builds search each artist once | `~/.apple-music-dj/storefront.cache`, `artist_ids.json` |
 | User config (optional) | Defaults you write yourself; the skill only reads it | `~/.apple-music-dj/config.json` |
 | Taste DNA Card | Generated SVG image | User-specified output path |
 | User-token age record | A 16-hex-digit SHA-256 fingerprint of the user token (not the token) and the date it was first seen, for the renewal reminder | `~/.apple-music-dj/user_token_seen.json` |

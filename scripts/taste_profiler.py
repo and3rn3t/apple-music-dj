@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from _common import (
+    ARTIST_ID_CACHE,
     GENRE_ENERGY,
     HIGH_ENERGY,
     LOW_ENERGY,
@@ -48,6 +49,7 @@ from _common import (
     get_storefront,
     rating_signals_from,
     require_env_tokens,
+    resolve_artist_ids,
     save_snapshot,
     write_private,
 )
@@ -185,12 +187,12 @@ def extract_artists(tracks: list[dict]) -> list[dict]:
         rels = track.get("relationships", {})
         artists_rel = rels.get("artists", {}).get("data", [])
         for a in artists_rel:
-            artist_data[name]["ids"].add(a.get("id", ""))
+            artist_data[name]["ids"].add(a.get("id", ""))  # library artists ("r.…") are rejected by catalog endpoints
 
     total = sum(a["weight"] for a in artist_data.values()) or 1
     result = []
     for a in sorted(artist_data.values(), key=lambda x: (-x["weight"], -x["count"])):
-        ids = sorted(a["ids"] - {""})
+        ids = sorted(i for i in a["ids"] if i and not i.startswith("r."))
         result.append({
             "name": a["name"],
             "id": ids[0] if ids else None,
@@ -498,6 +500,9 @@ def build_profile(args) -> dict:
         print("  Run: scripts/verify_setup.sh  to diagnose issues.", file=sys.stderr)
         sys.exit(1)
     artists = extract_artists(all_tracks)
+    # Recent and library songs rarely carry an artists relationship, so look the rest up by name
+    resolve_artist_ids(artists, sf, limit=20, cache_path=ARTIST_ID_CACHE)
+    log(f"{sum(1 for a in artists[:20] if a['id'])}/{min(len(artists), 20)} top artists have catalog IDs", verbose)
     eras = extract_eras(all_tracks)
     energy = infer_energy_profile(genres)
     variety = compute_variety_score(artists, all_tracks)

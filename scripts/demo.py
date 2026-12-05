@@ -423,7 +423,7 @@ class MockAppleMusic:
                 return 200, {"data": [{"id": "us", "type": "storefronts"}]}
             if rest == ["me", "recent", "played", "tracks"]:
                 offset = int(q.get("offset", ["0"])[0])
-                return 200, {"data": [cat.song(s) for s in cat.recent_tracks] if offset == 0 else []}
+                return 200, {"data": [self._without_artists(cat.song(s)) for s in cat.recent_tracks] if offset == 0 else []}
             if rest == ["me", "history", "heavy-rotation"] or rest == ["me", "recommendations"]:
                 return 200, {"data": []}
             if rest == ["me", "recent", "played"]:
@@ -442,7 +442,7 @@ class MockAppleMusic:
                 offset = int(q.get("offset", ["0"])[0])
                 out = []
                 for sid in cat.library_songs if offset == 0 else []:
-                    s = cat.song(sid)
+                    s = self._without_artists(cat.song(sid))  # the live API only returns include=catalog
                     s["id"] = f"i.{sid}"
                     s["type"] = "library-songs"
                     s["relationships"]["catalog"] = {"data": [{"id": sid, "type": "songs"}]}
@@ -489,6 +489,12 @@ class MockAppleMusic:
         if method == "DELETE" and rest[:3] == ["me", "library", "playlists"] and rest[-1] == "tracks":
             return 204, None
         return 404, {"errors": [{"status": "404", "detail": f"no mock for {method} {path}"}]}
+
+    @staticmethod
+    def _without_artists(song: dict) -> dict:
+        """Live me/ endpoints return no artists relationship unless asked, so the profiler must resolve IDs."""
+        song["relationships"].pop("artists", None)
+        return song
 
     @staticmethod
     def _playlist_page(cat: "Catalog", offset: int) -> dict:

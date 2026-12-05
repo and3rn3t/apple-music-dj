@@ -642,6 +642,8 @@ def build_profile(args) -> dict:
         "disliked_song_ids": disliked_songs,
         "rating_signals": rating_signals,
         "library_song_ids": library_song_ids,
+        "library_artist_names": sorted({a.get("attributes", {}).get("name", "")
+                                        for a in (lib_artists or {}).get("data", [])} - {""}),
         "library_keys": sorted(library_keys),  # artist|title per library song: the same song on another release
         "recently_added_artists": recently_added_artists[:10],
         "station_genres": sorted(set(station_genres)),

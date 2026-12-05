@@ -447,9 +447,9 @@ class MockAppleMusic:
                                        "attributes": {"name": cat.artists[a]["name"]}}
                                       for a in cat.library_artists] if offset == 0 else []}
             if rest == ["me", "library", "songs"]:
-                offset = int(q.get("offset", ["0"])[0])
+                offset, limit = self._paging(q, 25)
                 out = []
-                for sid in cat.library_songs if offset == 0 else []:
+                for sid in cat.library_songs[offset:offset + limit]:
                     s = self._without_artists(cat.song(sid))  # the live API only returns include=catalog
                     s["id"] = f"i.{sid}"
                     s["type"] = "library-songs"

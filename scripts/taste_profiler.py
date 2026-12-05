@@ -342,6 +342,39 @@ def read_previous_profile(path: str | None) -> dict:
     return previous if isinstance(previous, dict) else {}
 
 
+LIBRARY_CHUNK = 500       # songs per wrapper call (five 100-song pages)
+LIBRARY_ID_CAP = 10_000   # stop reading the library after this many songs
+
+
+def song_catalog_id(song: dict) -> str:
+    """A library song's catalog ID (from include=catalog), else its own ID."""
+    rel = song.get("relationships", {}).get("catalog", {}).get("data", [])
+    return (rel[0].get("id") if rel else None) or song.get("id", "")
+
+
+def fetch_more_library_ids(first_chunk: dict | None, verbose: bool = False) -> list[str]:
+    """Catalog IDs of library songs past the first chunk, so "not in your library" covers the whole library.
+
+    Only IDs are kept; the taste signal still comes from the first chunk. Stops at a short chunk
+    (end of the library), a failed call, or LIBRARY_ID_CAP.
+    """
+    if len((first_chunk or {}).get("data", [])) < LIBRARY_CHUNK:
+        return []
+    ids: list[str] = []
+    offset = LIBRARY_CHUNK
+    while offset < LIBRARY_ID_CAP:
+        log(f"Reading the rest of your library ({offset} songs so far)...", verbose)
+        chunk = call_api("library-songs", "100", str(offset), str(LIBRARY_CHUNK))
+        songs = (chunk or {}).get("data", [])
+        ids.extend(filter(None, (song_catalog_id(song) for song in songs)))
+        if len(songs) < LIBRARY_CHUNK:
+            return ids
+        offset += LIBRARY_CHUNK
+    print(f"NOTE: read {LIBRARY_ID_CAP} library songs and stopped; songs beyond that can still be recommended.",
+          file=sys.stderr)
+    return ids
+
+
 def extract_ratings(ratings_data: dict | None) -> tuple[list[str], list[str]]:
     """Extract loved and disliked song IDs from ratings."""
     loved_ids: list[str] = []
@@ -528,6 +561,8 @@ def build_profile(args) -> dict:
                 library_song_ids.append(cat_id or sid)
             is_loved = bool(loved_set & {cat_id, sid})
             all_tracks.extend(tag_source([song], "loved" if is_loved else "library"))
+
+    library_song_ids = list(dict.fromkeys(library_song_ids + fetch_more_library_ids(lib_songs, verbose)))
 
     # Extract tracks from heavy rotation (albums/playlists contain nested tracks)
     if heavy_rotation and "data" in heavy_rotation:

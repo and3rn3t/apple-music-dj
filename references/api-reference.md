@@ -61,7 +61,7 @@ Wrapper: `apple_music_api.sh library-artists [limit]`.
 GET /v1/me/library/songs?limit=100&offset=0&include=catalog
 ```
 Use `include=catalog` to get catalog IDs alongside library IDs.
-Wrapper: `apple_music_api.sh library-songs [limit]`.
+Wrapper: `apple_music_api.sh library-songs [page] [offset] [max]` (pages of 100; default the first 500). The profiler reads the first 500 for taste, then the rest of the library (up to 10,000 songs) for IDs only, so "not in your library" covers all of it.
 
 ### Recommendations
 ```

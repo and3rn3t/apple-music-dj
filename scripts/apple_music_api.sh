@@ -339,27 +339,11 @@ cmd_library_artists() {
 }
 
 cmd_library_songs() {
-  local limit="${1:-25}"
-  [[ "$limit" =~ ^[0-9]+$ ]] || { echo "ERROR: limit must be a number" >&2; return 1; }
-  local all="[]"
-  local offset=0
-  while true; do
-    local page
-    page=$(_get "/v1/me/library/songs?limit=${limit}&offset=${offset}&include=catalog" ) || { _page_failed "$offset" "${page:-}" || return 1; break; }
-    local data
-    data=$(echo "$page" | jq -c '.data // []')
-    [[ "$data" == "[]" ]] && break
-    all=$(echo "$all" "$data" | jq -s '.[0] + .[1]')
-    local count
-    count=$(echo "$data" | jq 'length')
-    [[ "$count" -lt "$limit" ]] && break
-    offset=$((offset + limit))
-    if [[ $offset -ge 500 ]]; then  # safety cap
-      echo "NOTE: stopped at ${offset} items; the library may have more, so results cover only the first ${offset}." >&2
-      break
-    fi
-  done
-  echo "$all" | jq '{"data": .}'
+  # library-songs [page_size] [start_offset] [max_items]: one chunk of the library (default: the first 500)
+  local limit="${1:-25}" start="${2:-0}" max="${3:-500}"
+  [[ "$limit" =~ ^[0-9]+$ && "$limit" -gt 0 ]] || { echo "ERROR: limit must be a number" >&2; return 1; }
+  [[ "$start" =~ ^[0-9]+$ && "$max" =~ ^[0-9]+$ ]] || { echo "ERROR: offset and max must be numbers" >&2; return 1; }
+  _paged_data "/v1/me/library/songs?include=catalog" "$limit" "$start" "$max" | jq '{"data": .}'
 }
 
 cmd_recommendations() {
@@ -637,7 +621,7 @@ Personalized (require both tokens):
   heavy-rotation                      Heavy rotation albums/playlists
   ratings [type]                      Loved/disliked (songs|albums|playlists)
   library-artists [limit]             Library artists
-  library-songs [limit]               Library songs (with catalog IDs)
+  library-songs [page] [offset] [max] Library songs (with catalog IDs); default: first 500
   library-playlists [max]             Library playlists, paged (default 25, up to 1000)
   recommendations                     Personalized recommendations
   replay-summary [year]               Replay / Music Summaries

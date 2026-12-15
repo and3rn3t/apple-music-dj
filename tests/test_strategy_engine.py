@@ -1421,9 +1421,9 @@ class TestReviewFollowUps:
     def test_constellation_prefers_preferred_genres_within_a_zone(self, monkeypatch):
         profile = {"top_artists": [{"name": "Seed", "id": "seed"}],
                    "genre_distribution": [{"genre": "Alternative", "weight": 1.0}]}
-        # all frontier artists (no genre overlap); only the Jazz one matches a preferred genre
+        # all expansion artists (no genre overlap); only the Jazz one matches a preferred genre
         neighbours = [_artist(f"n{i}", f"Band {i}", genres=("Polka",)) for i in range(6)]
-        neighbours.append(_artist("jz", "Jazz Band", genres=("Jazz",)))
+        neighbours.insert(1, _artist("jz", "Jazz Band", genres=("Jazz",)))  # close behind #1: a preference can lift it
         patch_everywhere(monkeypatch, "call_api", lambda cmd, *a, **k:
                             {"data": neighbours} if cmd == "similar-artists"
                             else _top([_song(f"{a[1]}-s", "S", "x", genres=("Jazz",) if a[1] == "jz" else ("Polka",))])

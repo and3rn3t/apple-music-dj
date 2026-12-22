@@ -49,6 +49,7 @@ make actionlint     # lint workflows
 make typecheck      # mypy on scripts/ (non-strict)
 make ci             # ruff + mypy + coverage + actionlint — everything CI checks
 make audit          # pre-publish self-audit (trust claims, listing, packaging, diff since last tag)
+make eval           # offline strategy evaluation (hit rate, novelty, diversity, ...) vs .github/scripts/eval_baseline.json; not in ci
 make demo-svg       # regenerate assets/demo-tour.svg after the demo tour changes
 ```
 

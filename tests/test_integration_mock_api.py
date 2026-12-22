@@ -116,7 +116,7 @@ def _dispatcher_commands() -> set[str]:
 # One representative invocation per command; ids/ipaths come from the mock catalog and `ids_file`.
 COMMAND_ARGS = {
     "verify": [], "user-storefront": [], "recent-tracks": [], "recent-played": [], "heavy-rotation": [],
-    "ratings": ["songs"], "library-artists": ["5"], "library-songs": ["5"], "library-playlists": ["5"],
+    "ratings": ["songs", "s5,s11"], "library-artists": ["5"], "library-songs": ["5"], "library-playlists": ["5"],
     "recommendations": [], "replay-summary": ["2024"], "replay-milestones": ["2024"],
     "playlist-tracks": ["p.1"], "recently-added": ["5"], "recent-stations": [],
     "search": ["us", "radiohead"], "charts": ["us"], "artist-albums": ["us", "a1"],
@@ -409,7 +409,7 @@ class TestProfiler:
         assert p["data_summary"]["recently_added_items"] == 1 and p["data_summary"]["recent_stations"] == 2
         assert {a["name"] for a in p["top_artists"]} >= {"Radiohead", "Oasis", "Muse"}
         assert p["loved_track_ids"] == ["s5"] and p["disliked_song_ids"] == ["s11"]
-        assert set(p["library_song_ids"]) == {"s1", "s4"}  # catalog IDs, not i.* library IDs
+        assert set(p["library_song_ids"]) == {"s1", "s4", "s5", "s11"}  # catalog IDs, not i.* library IDs
 
     def test_saves_private_snapshot_without_ids(self, api, profile):
         snaps = list((api.home / ".apple-music-dj" / "snapshots").glob("*.json"))
@@ -982,3 +982,34 @@ class TestFailedListingsAreNotSilent:
         api.env["APPLE_MUSIC_API_BASE"] = "http://127.0.0.1:9"  # nothing listens: every request fails
         r = api("apple_music_api.sh", command, 25, check=False)
         assert r.returncode != 0 and "request failed at item 0" in r.stderr
+
+
+class TestRefreshAddsToThePlaylist:
+    """--create on a refresh appends to --playlist-id instead of making a new playlist (#154)."""
+
+    @pytest.fixture
+    def playlist(self, api):
+        api.mock.playlists = [{"id": "p.1", "type": "library-playlists", "attributes": {"name": "Road Trip"}}]
+        api.mock.playlist_tracks["p.1"] = [api.mock.catalog.song("s1")]
+        return "p.1"
+
+    def _refresh(self, api, profile, playlist, *extra):
+        return api("strategy_engine.py", "--profile", profile, "--storefront", "us", "--strategy", "refresh",
+                   "--playlist-id", playlist, *extra)
+
+    def test_proposes_about_ten_additions_by_default(self, api, profile, playlist):
+        out = _json(self._refresh(api, profile, playlist))
+        assert 0 < out["track_count"] <= 10
+        assert api.mock.writes() == []
+
+    def test_size_still_overrides_the_default(self, api, profile, playlist):
+        assert _json(self._refresh(api, profile, playlist, "--size", "2"))["track_count"] <= 2
+
+    def test_create_adds_to_the_playlist_and_logs_the_additions(self, api, profile, playlist):
+        out = _json(self._refresh(api, profile, playlist, "--create"))
+        (write,) = api.mock.writes()
+        assert (write["method"], write["path"]) == ("POST", "/v1/me/library/playlists/p.1/tracks")
+        added = [t["id"] for t in write["body"]["data"]]
+        assert added == [t["id"] for t in out["tracks"]] and added
+        (entry,) = json.loads((api.home / ".apple-music-dj" / "playlist_history.json").read_text())
+        assert (entry["name"], entry["strategy"], entry["track_ids"]) == ("Road Trip", "refresh", added)

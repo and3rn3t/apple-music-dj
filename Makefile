@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: help setup test test-fast coverage coverage-html lint ruff typecheck actionlint ci audit demo-svg social-preview
+.PHONY: help setup test test-fast coverage coverage-html lint ruff typecheck actionlint ci audit eval demo-svg social-preview
 
 ## List the make targets
 help:
@@ -54,6 +54,10 @@ typecheck:
 ## Lint the GitHub Actions workflows (same check as CI's actionlint job)
 actionlint:
 	actionlint
+
+## Offline strategy evaluation on synthetic listeners (hit rate, novelty, diversity, ...); not part of ci. EVAL_ARGS=--update-baseline accepts new numbers
+eval:
+	$(PYTHON) .github/scripts/eval_strategies.py $(EVAL_ARGS)
 
 ## Everything CI checks, in one command: ruff + ShellCheck, mypy, tests with the coverage floor, workflows
 ci: ruff typecheck coverage actionlint

@@ -1,0 +1,65 @@
+{
+  "deep-cuts": {
+    "hit_rate": 1.0,
+    "artist_recall": 0.0,
+    "novelty": 0.0,
+    "diversity": 0.74,
+    "serendipity": 0.0,
+    "opener": 0.469,
+    "coverage": 0.168
+  },
+  "mood-workout": {
+    "hit_rate": 0.429,
+    "artist_recall": 0.467,
+    "novelty": 0.63,
+    "diversity": 0.794,
+    "serendipity": 0.064,
+    "opener": 0.384,
+    "coverage": 0.219
+  },
+  "trend": {
+    "hit_rate": 0.813,
+    "artist_recall": 0.9,
+    "novelty": 0.464,
+    "diversity": 0.814,
+    "serendipity": 0.125,
+    "opener": 0.456,
+    "coverage": 0.094
+  },
+  "constellation": {
+    "hit_rate": 0.144,
+    "artist_recall": 0.933,
+    "novelty": 1.0,
+    "diversity": 0.852,
+    "serendipity": 0.144,
+    "opener": 0.485,
+    "coverage": 0.071
+  },
+  "similar": {
+    "hit_rate": 0.496,
+    "artist_recall": 0.367,
+    "novelty": 0.589,
+    "diversity": 0.817,
+    "serendipity": 0.066,
+    "opener": 0.357,
+    "coverage": 0.093
+  },
+  "era": {
+    "hit_rate": 0.501,
+    "artist_recall": 0.767,
+    "novelty": 0.625,
+    "diversity": 0.831,
+    "serendipity": 0.119,
+    "opener": 0.375,
+    "coverage": 0.106
+  },
+  "blend": {
+    "hit_rate": 0.598,
+    "artist_recall": 0.433,
+    "novelty": 0.469,
+    "diversity": 0.656,
+    "serendipity": 0.068,
+    "opener": 0.446,
+    "coverage": 0.056
+  }
+}

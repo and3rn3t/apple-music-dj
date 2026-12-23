@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.0] — 2026-12-22
+
+### Fixed
+
+- **Your top artists are matched to Apple's catalog again** ([#148](https://github.com/and3rn3t/apple-music-dj/issues/148)): library and recent songs rarely name an artist ID, so most top artists had none and every feature that starts from them (deep cuts, daily pick, new release radar) skipped them. The profiler now looks up the top 20 by exact name and caches the IDs in `~/.apple-music-dj/artist_ids.json` (owner-only).
+- **"Not in your library" checks the whole library** ([#152](https://github.com/and3rn3t/apple-music-dj/issues/152)), up to 10,000 songs, instead of the first 500. The first profile build of a large library takes longer.
+- **Likes and dislikes are really read** ([#147](https://github.com/and3rn3t/apple-music-dj/issues/147)): Apple only returns ratings for the song IDs you ask about, so the old request could come back empty. The profiler now asks about the songs it already fetched.
+- **One song on several releases counts as one song** ([#151](https://github.com/and3rn3t/apple-music-dj/issues/151)): a playlist no longer holds both the single and the album version, and a song you own or disliked doesn't come back as another edition.
+- **Chart albums can't end up in a song list** ([#146](https://github.com/and3rn3t/apple-music-dj/issues/146)) in trend radar, mood, refresh, era or the daily pick.
+- **Playlists and playlist tracks past the first 100 are read** ([#168](https://github.com/and3rn3t/apple-music-dj/issues/168)), up to 1,000, so the duplicate-name check and refresh see all of them.
+- **Refresh adds to the playlist you named** ([#154](https://github.com/and3rn3t/apple-music-dj/issues/154)): `--create` used to make a new "Refreshed" playlist. It now appends about 10 songs to `--playlist-id` and logs them. It never removes songs; the docs no longer say it can.
+- **Constellation's "familiar" zone is anchored to the seed artist on every path** ([#149](https://github.com/and3rn3t/apple-music-dj/issues/149)), and artists already in your library are skipped.
+- **The best songs open and peak a playlist when energies tie** ([#150](https://github.com/and3rn3t/apple-music-dj/issues/150)), instead of closing it.
+
+### Changed
+
+- **Constellation ranks discoveries by how many of your artists lead to them** ([#157](https://github.com/and3rn3t/apple-music-dj/issues/157)), using Apple's similar artists. Each reason names the artists that agree.
+- **Track energy tells a ballad from a loud single** ([#159](https://github.com/and3rn3t/apple-music-dj/issues/159)): acoustic, piano, remix and similar title tags and the song's length now adjust the genre's energy, so sleep and mood mixes pick better from a one-genre library.
+
+### Added
+
+- `make eval` ([#165](https://github.com/and3rn3t/apple-music-dj/issues/165)): an offline check of recommendation quality for every strategy, compared with a saved baseline. For development only; it doesn't ship with the skill.
+
 ## [3.5.3] — 2026-12-04
 
 ### Security

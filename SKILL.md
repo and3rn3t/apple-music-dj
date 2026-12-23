@@ -12,7 +12,7 @@ description: >
   to", "songs like <artist>", "more music like <artist>", "taste DNA", "what have I missed in
   music", "daily song", "throwback playlist", "taste drift", "import my playlist", "I didn't like
   track", "add the missing albums", "my taste code", DJ, or OpenClaw with music.
-version: 3.5.3
+version: 3.6.0
 author: Andernet (Matthew Anderson) <and3rn3t@icloud.com>
 homepage: https://github.com/and3rn3t/apple-music-dj
 license: MIT-0

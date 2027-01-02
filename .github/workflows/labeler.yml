@@ -1,17 +1,19 @@
 name: PR Labeler
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 concurrency:
-  group: labeler-${{ github.event.pull_request.number }}
+  group: labeler-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}
 
 jobs:
   label:
+    # A fork's token is read-only, so it cannot set labels.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -42,6 +42,10 @@ class TestBuildJobDefs:
         for job in defs.values():
             assert job["log"].startswith("/var/log/music/")
 
+    def test_health_check_gets_the_storefront(self):
+        defs = sc.build_job_defs("/usr/bin/python3", "/path/profile.json", "gb", "/tmp/logs")
+        assert "--storefront gb" in defs["health-check"]["command"]
+
 
 # ── format_cron_line ─────────────────────────────────────────────
 
@@ -249,6 +253,16 @@ class TestMain:
         sc.main()
         captured = capsys.readouterr()
         assert "weekly-mix" in captured.out
+
+    def test_main_list_resolves_auto_storefront(self, monkeypatch, capsys):
+        monkeypatch.setattr(sys, "argv", ["setup_cron.py", "list"])
+        monkeypatch.setattr("setup_cron.load_config", lambda: {"default_storefront": "auto"})
+        monkeypatch.setenv("APPLE_MUSIC_STOREFRONT", "sa")
+        monkeypatch.setattr(sc, "get_installed_jobs", lambda: [])
+        sc.main()
+        out = capsys.readouterr().out
+        assert "--storefront auto" not in out
+        assert "--storefront sa" in out
 
     def test_main_install(self, monkeypatch, tmp_path, capsys):
         monkeypatch.setattr(sys, "argv", [

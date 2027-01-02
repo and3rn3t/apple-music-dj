@@ -152,6 +152,16 @@ class TestEveryCommand:
 # ── Shell wrapper ────────────────────────────────────────────────
 
 class TestWrapper:
+    def test_catalog_commands_reject_a_non_two_letter_storefront(self, api):
+        commands = {
+            "charts": [], "artist-albums": ["a1"], "artist-top": ["a1"],
+            "artist-detail": ["a1"], "album-tracks": ["alb1"], "song-detail": ["s1"],
+        }
+        for command, args in commands.items():
+            r = api("apple_music_api.sh", command, "auto", *args, check=False)
+            assert r.returncode != 0, command
+            assert "Invalid storefront code: auto" in r.stderr, command
+
     def test_base_override_rejects_remote_hosts(self, api):
         env = {**os.environ, "APPLE_MUSIC_API_BASE": "https://evil.example"}
         r = subprocess.run(["bash", str(SCRIPTS / "apple_music_api.sh"), "help"],

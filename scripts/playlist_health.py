@@ -32,7 +32,7 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
-from _common import call_api, load_config, require_env_tokens, run_script
+from _common import call_api, get_storefront, load_config, require_env_tokens, run_script
 
 
 
@@ -145,7 +145,7 @@ def cmd_check(args) -> dict:
     """Run health check on one or all playlists."""
     require_env_tokens()
     config = load_config()
-    sf = args.storefront or config.get("default_storefront", "us")
+    sf = get_storefront(args.storefront or config.get("default_storefront"))
 
     if args.playlist_id == "all":
         # Fetch all library playlists
@@ -191,7 +191,7 @@ def cmd_fix(args) -> dict:
     """Fix health issues in a playlist."""
     require_env_tokens()
     config = load_config()
-    sf = args.storefront or config.get("default_storefront", "us")
+    sf = get_storefront(args.storefront or config.get("default_storefront"))
 
     # First run a check
     print(f"  Analyzing playlist {args.playlist_id}...", file=sys.stderr)

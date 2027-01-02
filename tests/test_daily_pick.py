@@ -37,6 +37,20 @@ class TestMain:
         assert json.loads(captured.out) == result
         assert captured.err == ""
 
+    def test_resolves_an_auto_storefront_before_dispatch(
+        self, monkeypatch, capsys, tmp_path, sample_profile
+    ):
+        profile = tmp_path / "profile.json"
+        profile.write_text(json.dumps(sample_profile), encoding="utf-8")
+        handler = Mock(return_value={"command": "daily"})
+        monkeypatch.setattr("daily_pick.cmd_daily", handler)
+        monkeypatch.setenv("APPLE_MUSIC_STOREFRONT", "sa")
+        monkeypatch.setattr(sys, "argv", ["daily_pick.py", "daily", str(profile), "auto"])
+
+        main()
+
+        handler.assert_called_once_with(sample_profile, "sa")
+
     @pytest.mark.parametrize("argv", [[], ["unknown"], ["daily"], ["now", "profile.json"]])
     def test_invalid_arguments_exit_before_loading_a_profile(self, monkeypatch, capsys, argv):
         loader = Mock()

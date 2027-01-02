@@ -36,6 +36,7 @@ from _common import (
     check_token_expiry,
     check_user_token_age,
     filter_generic_genres,
+    get_storefront,
     load_config,
     load_profile,
     song_charts,
@@ -278,11 +279,12 @@ def main():
 
     args = parser.parse_args()
     profile = load_profile(args.profile)
+    storefront = get_storefront(args.storefront)
 
     if args.command == "daily":
-        result = cmd_daily(profile, args.storefront)
+        result = cmd_daily(profile, storefront)
     elif args.command == "now":
-        result = cmd_now(profile, args.storefront)
+        result = cmd_now(profile, storefront)
     else:  # argparse already restricts this; the branch keeps the variable provably assigned
         print(f"ERROR: unknown command '{args.command}'.", file=sys.stderr)
         sys.exit(1)

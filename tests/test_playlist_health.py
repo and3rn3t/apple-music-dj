@@ -229,6 +229,25 @@ class TestCmdCheck:
         phealth.cmd_check(args)
         assert captured_sf["sf"] == "gb"
 
+    def test_check_resolves_auto_storefront_from_the_environment(self, monkeypatch):
+        captured_sf = {}
+
+        def mock_check(pid, sf):
+            captured_sf["sf"] = sf
+            return {"playlist_id": pid, "total_tracks": 0, "removed": [],
+                    "removed_count": 0, "duplicates": [], "duplicate_count": 0, "healthy": True}
+
+        monkeypatch.setattr("playlist_health.check_playlist", mock_check)
+        monkeypatch.setattr("playlist_health.require_env_tokens", lambda: None)
+        monkeypatch.setattr("playlist_health.load_config", lambda: {"default_storefront": "auto"})
+        monkeypatch.setenv("APPLE_MUSIC_STOREFRONT", "sa")
+
+        args = MagicMock()
+        args.playlist_id = "pl1"
+        args.storefront = None
+        phealth.cmd_check(args)
+        assert captured_sf["sf"] == "sa"
+
 
 # ── cmd_fix ──────────────────────────────────────────────────────
 

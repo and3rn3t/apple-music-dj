@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **"auto" storefront no longer reaches Apple** ([#192](https://github.com/and3rn3t/apple-music-dj/issues/192)): playlist health, the daily pick, cron setup and the catalog wrapper commands now resolve `auto` to a real storefront code, and the health-check cron job gets the resolved storefront too.
+
 ## [3.6.0] — 2026-12-22
 
 ### Fixed

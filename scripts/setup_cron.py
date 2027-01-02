@@ -42,7 +42,7 @@ import stat
 import subprocess
 from pathlib import Path
 
-from _common import APP_DIR, ensure_private_dir, load_config, tighten_app_dir
+from _common import APP_DIR, ensure_private_dir, get_storefront, load_config, tighten_app_dir
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 MARKER = "# apple-music-dj"
@@ -137,7 +137,7 @@ def build_job_defs(python: str, profile: str, sf: str,
             "description": "Scan playlists for issues on the 1st of each month",
             "schedule": "0 9 1 * *",
             "command": (
-                f"{python} {health} check all --profile {profile}"
+                f"{python} {health} check all --profile {profile} --storefront {sf}"
             ),
             "log": f"{log_dir}/health-check.log",
         },
@@ -424,6 +424,8 @@ def main():
     # Resolve defaults, then validate everything that will be written into a crontab line
     try:
         sf = validate_storefront(args.storefront or config.get("default_storefront", "us"))
+        if sf == "auto":
+            sf = get_storefront()
         log_dir = validate_path(args.log_dir or str(DEFAULT_LOG_DIR), "--log-dir")
         python_path = validate_python(args.python or sys.executable)
         profile = validate_path(args.profile or str(APP_DIR / "profile.json"), "--profile")

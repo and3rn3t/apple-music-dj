@@ -376,6 +376,7 @@ cmd_search() {
 
 cmd_charts() {
   local sf="${1:?Usage: charts <storefront> [genre_id]}"
+  [[ "$sf" =~ ^[a-z]{2}$ ]] || { echo "ERROR: Invalid storefront code: $sf" >&2; return 1; }
   local genre=""
   [[ -n "${2:-}" ]] && genre="&genre=${2}"
   _get_catalog "/v1/catalog/${sf}/charts?types=songs,albums&limit=25${genre}" | jq .
@@ -384,30 +385,35 @@ cmd_charts() {
 cmd_artist_albums() {
   local sf="${1:?Usage: artist-albums <storefront> <artist_id>}"
   local id="${2:?Usage: artist-albums <storefront> <artist_id>}"
+  [[ "$sf" =~ ^[a-z]{2}$ ]] || { echo "ERROR: Invalid storefront code: $sf" >&2; return 1; }
   _get_catalog "/v1/catalog/${sf}/artists/${id}/albums?limit=25" | jq .
 }
 
 cmd_artist_top() {
   local sf="${1:?Usage: artist-top <storefront> <artist_id>}"
   local id="${2:?Usage: artist-top <storefront> <artist_id>}"
+  [[ "$sf" =~ ^[a-z]{2}$ ]] || { echo "ERROR: Invalid storefront code: $sf" >&2; return 1; }
   _get_catalog "/v1/catalog/${sf}/artists/${id}?views=top-songs" | jq .
 }
 
 cmd_artist_detail() {
   local sf="${1:?Usage: artist-detail <storefront> <artist_id>}"
   local id="${2:?Usage: artist-detail <storefront> <artist_id>}"
+  [[ "$sf" =~ ^[a-z]{2}$ ]] || { echo "ERROR: Invalid storefront code: $sf" >&2; return 1; }
   _get_catalog "/v1/catalog/${sf}/artists/${id}?include=albums,genres" | jq .
 }
 
 cmd_album_tracks() {
   local sf="${1:?Usage: album-tracks <storefront> <album_id>}"
   local id="${2:?Usage: album-tracks <storefront> <album_id>}"
+  [[ "$sf" =~ ^[a-z]{2}$ ]] || { echo "ERROR: Invalid storefront code: $sf" >&2; return 1; }
   _get_catalog "/v1/catalog/${sf}/albums/${id}?include=tracks" | jq .
 }
 
 cmd_song_detail() {
   local sf="${1:?Usage: song-detail <storefront> <song_id>}"
   local id="${2:?Usage: song-detail <storefront> <song_id>}"
+  [[ "$sf" =~ ^[a-z]{2}$ ]] || { echo "ERROR: Invalid storefront code: $sf" >&2; return 1; }
   _get_catalog "/v1/catalog/${sf}/songs/${id}?include=artists,albums" | jq .
 }
 
